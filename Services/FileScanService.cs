@@ -143,26 +143,35 @@ namespace ExifImageRenamer.Services
         }
 
         /// <summary>
-        /// Determines whether a file extension matches one of the specified extensions.
+        /// Normalizes a semicolon-separated extension filter. Whitespace and leading dots are
+        /// removed, comparisons are case-insensitive, and an empty filter means all files.
         /// </summary>
-        /// <remarks>The fileExtension value is trimmed of a leading '.' and converted with
-        /// ToUpperInvariant before comparison. The extensions array is used as provided, so its entries should be
-        /// normalized (no leading '.' and uppercased) for matching. Use "*.*" as the first element to accept any
-        /// extension.</remarks>
-        /// <param name="fileExtension">File extension to test; may include a leading '.' and may be null.</param>
-        /// <param name="extensions">Allowed extensions to match against; if null, empty, or its first element is "*.*" every extension is
-        /// accepted. Entries are compared against the normalized file extension (no leading '.' and uppercased via
-        /// ToUpperInvariant).</param>
-        /// <returns>True if extensions is null, empty, or its first element equals "*.*", or if the normalized file extension
-        /// (no leading '.' and uppercased via ToUpperInvariant) is found in extensions; otherwise false.</returns>
-        private static bool MatchesExtension(string fileExtension, string[] extensions)
+        internal static string[] NormalizeExtensions(string extensionFilter)
         {
-            if (extensions == null || extensions.Length == 0 || extensions[0] == "*.*")
-            {
+            if (string.IsNullOrWhiteSpace(extensionFilter))
+                return Array.Empty<string>();
+
+            var extensions = extensionFilter
+                .Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(extension => extension.Trim().TrimStart('.').ToUpperInvariant())
+                .Where(extension => extension.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            return extensions.Length == 0 || extensions.Any(extension => extension == "*.*")
+                ? new[] { "*.*" }
+                : extensions;
+        }
+
+        internal static bool MatchesExtension(string fileExtension, string[] extensions)
+        {
+            if (extensions == null || extensions.Length == 0 || extensions.Any(x =>
+                string.Equals(x?.Trim(), "*.*", StringComparison.OrdinalIgnoreCase)))
                 return true;
-            }
-            string extension = (fileExtension ?? string.Empty).TrimStart('.').ToUpperInvariant();
-            return Array.IndexOf(extensions, extension) >= 0;
+
+            string extension = (fileExtension ?? string.Empty).Trim().TrimStart('.').ToUpperInvariant();
+            return extensions.Any(item => string.Equals(
+                item?.Trim().TrimStart('.'), extension, StringComparison.OrdinalIgnoreCase));
         }
     }
 }

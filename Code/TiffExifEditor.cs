@@ -49,7 +49,12 @@ namespace ExifFileRenamer
                 if (tiff[0] == 0x49 && tiff[1] == 0x49) _isLessOrEqualEnabled = true;
                 else if (tiff[0] == 0x4D && tiff[1] == 0x4D) _isLessOrEqualEnabled = false;
                 else throw new InvalidOperationException("Unknown EXIF byte order marker.");
+
                 _buf = new List<byte>(tiff);
+                if (ReadU16(2) != 42)
+                    throw new InvalidOperationException("Invalid TIFF header magic number.");
+
+                ValidateIfdStructure((int)ReadU32(4), new HashSet<int>());
             }
         }
 
@@ -227,6 +232,75 @@ namespace ExifFileRenamer
         }
 
         /// <summary>
+        /// Validates IFD tables, referenced value ranges, the Exif sub-IFD and next-IFD chain
+        /// before any bytes are modified.
+        /// </summary>
+        private void ValidateIfdStructure(int firstIfdOffset, HashSet<int> visited)
+        {
+            var pending = new Stack<int>();
+            if (firstIfdOffset != 0)
+                pending.Push(firstIfdOffset);
+
+            while (pending.Count > 0)
+            {
+                int ifdOffset = pending.Pop();
+                if (!visited.Add(ifdOffset))
+                    throw new InvalidOperationException("EXIF IFD chain contains a cycle or duplicate directory reference.");
+                if (ifdOffset < 8)
+                    throw new InvalidOperationException("EXIF IFD offset is invalid.");
+
+                int count = ReadU16(ifdOffset);
+                long tableEnd = (long)ifdOffset + 2L + count * 12L + 4L;
+                if (tableEnd > _buf.Count)
+                    throw new InvalidOperationException("EXIF IFD table is truncated.");
+
+                int exifIfdOffset = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    int entryOffset = ifdOffset + 2 + i * 12;
+                    int tag = ReadU16(entryOffset);
+                    int type = ReadU16(entryOffset + 2);
+                    uint valueCount = ReadU32(entryOffset + 4);
+                    int typeSize = TypeSizeForValidation(type);
+                    long valueLength = (long)valueCount * typeSize;
+
+                    if (valueLength > 4)
+                    {
+                        uint rawOffset = ReadU32(entryOffset + 8);
+                        if (rawOffset > int.MaxValue || (long)rawOffset + valueLength > _buf.Count)
+                            throw new InvalidOperationException("EXIF value data is outside the TIFF block.");
+                    }
+
+                    if (tag == TAG_EXIF_IFD_POINTER)
+                    {
+                        if (type != 4 || valueCount != 1)
+                            throw new InvalidOperationException("Exif IFD pointer has an invalid type or count.");
+                        uint rawOffset = ReadU32(entryOffset + 8);
+                        if (rawOffset > int.MaxValue)
+                            throw new InvalidOperationException("Exif IFD pointer is outside the TIFF block.");
+                        exifIfdOffset = (int)rawOffset;
+                    }
+                }
+
+                uint nextIfdRawOffset = ReadU32(ifdOffset + 2 + count * 12);
+                if (nextIfdRawOffset > int.MaxValue)
+                    throw new InvalidOperationException("Next IFD pointer is outside the TIFF block.");
+                int nextIfdOffset = (int)nextIfdRawOffset;
+                if (exifIfdOffset != 0)
+                    pending.Push(exifIfdOffset);
+                if (nextIfdOffset != 0)
+                    pending.Push(nextIfdOffset);
+            }
+        }
+
+        private static int TypeSizeForValidation(int type)
+        {
+            if (type < 1 || type > 13)
+                throw new InvalidOperationException("EXIF entry has an unsupported TIFF field type.");
+            return TypeSize(type);
+        }
+
+        /// <summary>
         /// Finds the offset of an IFD entry with the given tag, or returns -1 if not found.    
         /// </summary>
         /// <param name="ifdOff">The offset of the IFD.</param>
@@ -281,8 +355,8 @@ namespace ExifFileRenamer
             switch (type)
             {
                 case 3: case 8: return 2;            // SHORT, SSHORT
-                case 4: case 9: case 11: return 4;   // LONG, SLONG, FLOAT
-                case 5: case 10: case 12: return 8;  // RATIONAL, SRATIONAL, DOUBLE
+                case 4: case 9: case 11: case 13: return 4; // LONG, SLONG, FLOAT, IFD
+                case 5: case 10: case 12: return 8;          // RATIONAL, SRATIONAL, DOUBLE
                 default: return 1;                   // BYTE, ASCII, SBYTE, UNDEFINED
             }
         }
@@ -419,7 +493,7 @@ namespace ExifFileRenamer
         /// <exception cref="InvalidOperationException"></exception>
         private void CheckRange(int offset, int length)
         {
-            if (offset < 0 || offset + length > _buf.Count)
+            if (offset < 0 || length < 0 || offset > _buf.Count - length)
                 throw new InvalidOperationException("EXIF structure is corrupt (offset out of range).");
         }
 

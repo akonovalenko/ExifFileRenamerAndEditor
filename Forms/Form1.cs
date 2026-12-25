@@ -1,4 +1,4 @@
-﻿using ExifFileRenamer.Model;
+using ExifFileRenamer.Model;
 using ExifImageRenamer;
 using ExifImageRenamer.Forms;
 using ExifImageRenamer.Model;
@@ -26,6 +26,7 @@ namespace ExifFileRenamer
         private BackgroundWorker exifBatchBgWorker;
         private List<KeyValuePair<string, string>> _lastRenameBatch; // old full name → new full name
         private FileScanService _fileScanService;
+        private BindingSource _filesBindingSource;
         private readonly RenameService _renameService = new RenameService();
         private int _renameTotalCount;
         private int _renameProcessedCount;
@@ -93,6 +94,9 @@ namespace ExifFileRenamer
 
             this.FileNameTemplate_PropertyChanged(null, null);
             this.InitializeDataGrid();
+            chHideWithoutExif.CheckedChanged += ChHideWithoutExif_CheckedChanged;
+            ConfigureHideWithoutExifCheckBox();
+            panelSelectButtons.SizeChanged += (s, e) => ConfigureHideWithoutExifCheckBox();
             // Capture child visibility after the form is shown. Before that, WinForms
             // reports Visible=false for controls whose parent form is not yet visible.
             this.Shown += (s, e) => InitializeCollapsibleGroupBoxes();
@@ -203,6 +207,49 @@ namespace ExifFileRenamer
         #endregion
 
         #region Datagrid
+
+        private void ConfigureHideWithoutExifCheckBox()
+        {
+            if (chHideWithoutExif == null || panelSelectButtons == null)
+                return;
+
+            // Keep the filter visible to the right of Select All / Deselect All,
+            // including after DPI scaling and window resizing.
+            chHideWithoutExif.Visible = true;
+            chHideWithoutExif.AutoSize = false;
+            chHideWithoutExif.Size = new Size(148, 28);
+            chHideWithoutExif.Location = new Point(
+                Math.Max(buDeselectAll.Right + 8,
+                    panelSelectButtons.ClientSize.Width - chHideWithoutExif.Width - 8),
+                Math.Max(0, (panelSelectButtons.ClientSize.Height - chHideWithoutExif.Height) / 2));
+            chHideWithoutExif.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            chHideWithoutExif.BringToFront();
+        }
+
+        private void ChHideWithoutExif_CheckedChanged(object sender, EventArgs e)
+        {
+            ApplyFileListFilter();
+        }
+
+        private void ApplyFileListFilter()
+        {
+            if (appState?.ImagesFiles == null || dataGridViewFiles == null)
+                return;
+
+            // When enabled, show only files for which EXIF metadata was successfully detected.
+            // This also hides unsupported/unknown formats (for example WEBP when the image
+            // decoder cannot recognize it), as well as videos and images without EXIF.
+            var files = chHideWithoutExif.Checked
+                ? appState.ImagesFiles.Where(file => file.IsExifImage).ToList()
+                : appState.ImagesFiles.ToList();
+
+            if (_filesBindingSource == null)
+                _filesBindingSource = new BindingSource();
+
+            _filesBindingSource.DataSource = files;
+            dataGridViewFiles.DataSource = _filesBindingSource;
+            laImagesCount.Text = files.Count.ToString();
+        }
 
         private void InitializeDataGrid()
         {
@@ -429,7 +476,7 @@ namespace ExifFileRenamer
                 dataGridViewFiles.DataSource = null;
                 appState.ImagesFiles.Clear();
                 selectedPath = laPath.Text;
-                extensions = cbFileTypes.Text.ToUpperInvariant().Split(';');
+                extensions = FileScanService.NormalizeExtensions(cbFileTypes.Text);
                 includeSubdirectories = chIncludeSubdirectories.Checked;
             }));
 
@@ -445,20 +492,19 @@ namespace ExifFileRenamer
             foreach (var fileInfo in results)
                 appState.ImagesFiles.Add(fileInfo);
 
-            var source = new BindingSource { DataSource = appState.ImagesFiles };
             watch.Stop();
             var elapsedSec = watch.Elapsed.TotalSeconds;
 
             Invoke(new Action(() =>
             {
-                dataGridViewFiles.DataSource = typeof(List<ProcessingFileInfo>);
-                dataGridViewFiles.DataSource = source;
+                _filesBindingSource = new BindingSource();
+                ApplyFileListFilter();
                 if (dataGridViewFiles.Columns.Contains("Select"))
                 {
                     var col = dataGridViewFiles.Columns["Select"] as DataGridViewCheckBoxColumn;
                     if (col != null) col.ReadOnly = false;
                 }
-                laImagesCount.Text = appState.ImagesFiles.Count.ToString();
+                laImagesCount.Text = dataGridViewFiles.Rows.Count.ToString();
                 stlaState.Text = $"{appState.ImagesFiles.Count} files processed in {elapsedSec:0.##} seconds.";
             }));
         }

@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using ExifFileRenamer;
+using ExifImageRenamer.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ExifRenamer.Tests

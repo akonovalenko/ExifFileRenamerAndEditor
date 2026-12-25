@@ -147,5 +147,68 @@ namespace ExifRenamer.Tests
             Assert.ThrowsException<InvalidOperationException>(
                 () => TiffExifEditor.Apply(corrupt, Changes(ExifTagChange.Text(TAG_MAKE, "X")), Changes()));
         }
+
+        [TestMethod]
+        public void Apply_InvalidTiffMagic_Throws()
+        {
+            var tiff = CreateBaseTiff();
+            tiff[2] = 0x00;
+            tiff[3] = 0x00;
+            Assert.ThrowsException<InvalidOperationException>(() => TiffExifEditor.Apply(tiff, Changes(), Changes()));
+        }
+
+        [TestMethod]
+        public void Apply_IfdOffsetOutsideBlock_Throws()
+        {
+            var tiff = CreateBaseTiff();
+            tiff[4] = 0xFF; tiff[5] = 0xFF; tiff[6] = 0xFF; tiff[7] = 0x7F;
+            Assert.ThrowsException<InvalidOperationException>(() => TiffExifEditor.Apply(tiff, Changes(), Changes()));
+        }
+
+        [TestMethod]
+        public void Apply_TruncatedIfdTable_Throws()
+        {
+            var tiff = new byte[] { 0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00, 0x0A, 0x00, 0, 0, 0, 0 };
+            Assert.ThrowsException<InvalidOperationException>(() => TiffExifEditor.Apply(tiff, Changes(), Changes()));
+        }
+
+        [TestMethod]
+        public void Apply_UnsupportedFieldType_Throws()
+        {
+            var tiff = CreateBaseTiff();
+            int ifdOffset = (int)TestData.U32(tiff, 4, true);
+            int entryOffset = ifdOffset + 2;
+            tiff[entryOffset + 2] = 0xFF; tiff[entryOffset + 3] = 0x7F;
+            Assert.ThrowsException<InvalidOperationException>(() => TiffExifEditor.Apply(tiff, Changes(), Changes()));
+        }
+
+        [TestMethod]
+        public void Apply_ExternalValueOffsetOutsideBlock_Throws()
+        {
+            var tiff = CreateBaseTiff();
+            int ifdOffset = (int)TestData.U32(tiff, 4, true);
+            int entryOffset = ifdOffset + 2;
+            tiff[entryOffset + 8] = 0xFF; tiff[entryOffset + 9] = 0xFF;
+            tiff[entryOffset + 10] = 0xFF; tiff[entryOffset + 11] = 0x7F;
+            Assert.ThrowsException<InvalidOperationException>(() => TiffExifEditor.Apply(tiff, Changes(), Changes()));
+        }
+
+        [TestMethod]
+        public void Apply_ExifIfdPointerOutsideBlock_Throws()
+        {
+            var tiff = CreateBaseTiff();
+            int ifdOffset = (int)TestData.U32(tiff, 4, true);
+            int count = TestData.U16(tiff, ifdOffset, true);
+            int pointerEntry = -1;
+            for (int i = 0; i < count; i++)
+            {
+                int entry = ifdOffset + 2 + i * 12;
+                if (TestData.U16(tiff, entry, true) == 0x8769) { pointerEntry = entry; break; }
+            }
+            Assert.AreNotEqual(-1, pointerEntry);
+            tiff[pointerEntry + 8] = 0xFF; tiff[pointerEntry + 9] = 0xFF;
+            tiff[pointerEntry + 10] = 0xFF; tiff[pointerEntry + 11] = 0x7F;
+            Assert.ThrowsException<InvalidOperationException>(() => TiffExifEditor.Apply(tiff, Changes(), Changes()));
+        }
     }
 }
