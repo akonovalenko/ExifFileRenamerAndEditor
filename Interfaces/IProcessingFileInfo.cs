@@ -1,4 +1,5 @@
 ﻿using System;
+using ExifFileRenamer.Model;
 
 namespace ExifFileRenamer
 {
@@ -23,6 +24,7 @@ namespace ExifFileRenamer
         string FullName { get; }
 
         bool IsExifImage { get; }
+        ExifInfo Exif { get; }
         bool IsBitmapImage { get; }
     }
 }

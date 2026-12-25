@@ -1,4 +1,4 @@
-using ExifFileRenamer.Model;
+﻿using ExifFileRenamer.Model;
 using ExifImageRenamer;
 using ExifImageRenamer.Forms;
 using ExifImageRenamer.Model;
@@ -548,14 +548,108 @@ namespace ExifFileRenamer
             if (string.IsNullOrWhiteSpace(fileName) || !File.Exists(fileName)) return;
             try
             {
-                using (var dialog = new ImagePreviewForm(fileName))
+                // Use the currently displayed grid order so Prev/Next follows sorting and filtering.
+                var imageFiles = new List<string>();
+                foreach (DataGridViewRow row in dataGridViewFiles.Rows)
+                {
+                    var item = row.DataBoundItem as ProcessingFileInfo;
+                    if (item != null && (item.IsBitmapImage || item.IsExifImage) && File.Exists(item.FullName))
+                        imageFiles.Add(item.FullName);
+                }
+
+                if (imageFiles.Count == 0)
+                    imageFiles.Add(fileName);
+
+                var currentIndex = imageFiles.FindIndex(path =>
+                    string.Equals(path, fileName, StringComparison.OrdinalIgnoreCase));
+                if (currentIndex < 0)
+                {
+                    imageFiles.Add(fileName);
+                    currentIndex = imageFiles.Count - 1;
+                }
+
+                using (var dialog = new ImagePreviewForm(
+                    imageFiles,
+                    currentIndex,
+                    PreviewFileHasExif,
+                    PerformPreviewExifAction))
+                {
                     dialog.ShowDialog(this);
+                }
             }
             catch (Exception ex)
             {
                 MessageBox.Show(this, $"Unable to display image: {ex.Message}", "Image Preview",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private bool PreviewFileHasExif(string fileName)
+        {
+            var info = appState?.ImagesFiles?.FirstOrDefault(item =>
+                string.Equals(item.FullName, fileName, StringComparison.OrdinalIgnoreCase));
+            return info != null ? info.IsExifImage :
+                _fileScanService.CreateFileInfo(new FileInfo(fileName)).IsExifImage;
+        }
+
+        private bool PerformPreviewExifAction(string fileName, PreviewExifAction action)
+        {
+            if (string.IsNullOrWhiteSpace(fileName) || !File.Exists(fileName))
+                return false;
+
+            var fi = appState?.ImagesFiles?.FirstOrDefault(item =>
+                string.Equals(item.FullName, fileName, StringComparison.OrdinalIgnoreCase));
+            if (fi == null)
+                fi = CreateFileInfo(new FileInfo(fileName));
+
+            var writer = new ExifWriterService();
+            switch (action)
+            {
+                case PreviewExifAction.Edit:
+                    if (!fi.IsExifImage) return false;
+                    using (var editForm = new ExifEditForm(fi.SourceFileName, fi.Exif))
+                    {
+                        if (editForm.ShowDialog(this) != DialogResult.OK) return false;
+                        if (!writer.TrySaveExifInfo(fileName, editForm.GetValues(), out string editError))
+                        {
+                            MessageBox.Show(this, editError, "EXIF save error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            return false;
+                        }
+                    }
+                    break;
+
+                case PreviewExifAction.Add:
+                    if (fi.IsExifImage || !fi.IsBitmapImage) return false;
+                    using (var addForm = new AddExifForm(1))
+                    {
+                        if (addForm.ShowDialog(this) != DialogResult.OK) return false;
+                        var values = addForm.GetRequest().CreateValuesFor(new FileInfo(fileName));
+                        if (!writer.TrySaveExifInfo(fileName, values, out string addError))
+                        {
+                            MessageBox.Show(this, addError, "EXIF save error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            return false;
+                        }
+                    }
+                    break;
+
+                case PreviewExifAction.Delete:
+                    if (!fi.IsExifImage) return false;
+                    if (MessageBox.Show(this, "Remove ALL EXIF metadata from this image?\nThis cannot be undone.",
+                        "Delete EXIF", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                        return false;
+                    if (!writer.TryRemoveExifInfo(fileName, out string deleteError))
+                    {
+                        MessageBox.Show(this, deleteError, "EXIF removal error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return false;
+                    }
+                    break;
+
+                default:
+                    return false;
+            }
+
+            ReloadFileInfo(fi);
+            return true;
         }
 
         // Показываем все поля EXIF при чтении, в том числе пустые.
@@ -680,16 +774,28 @@ namespace ExifFileRenamer
             }
         }
 
-        private void ReloadFileInfo(ProcessingFileInfo fi)
+        private void ReloadFileInfo(IProcessingFileInfo fi)
         {
             var index = appState.ImagesFiles.IndexOf(fi);
             if (index < 0) return;
 
             var updated = this.CreateFileInfo(new FileInfo(fi.FullName));
             appState.ImagesFiles[index] = updated;
-            dataGridViewFiles.Refresh();
+            // Rebind the filtered view so changes to IsExifImage are reflected immediately.
+            ApplyFileListFilter();
+            foreach (DataGridViewRow row in dataGridViewFiles.Rows)
+            {
+                var item = row.DataBoundItem as ProcessingFileInfo;
+                if (item != null && string.Equals(item.FullName, updated.FullName, StringComparison.OrdinalIgnoreCase))
+                {
+                    row.Selected = true;
+                    if (row.Cells.Count > 0)
+                        dataGridViewFiles.CurrentCell = row.Cells[0];
+                    break;
+                }
+            }
             this.DataGridView1_SelectionChanged(dataGridViewFiles, EventArgs.Empty);
-            stlaState.Text = string.Format("EXIF saved: {0}", updated.SourceFileName);
+            stlaState.Text = string.Format("EXIF updated: {0}", updated.SourceFileName);
         }
 
         /// <summary>

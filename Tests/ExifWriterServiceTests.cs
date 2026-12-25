@@ -1,12 +1,12 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Text;
 using ExifFileRenamer;
-using ExifImageRenamer.Services;
 using ExifFileRenamer.Model;
+using ExifImageRenamer.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ExifRenamer.Tests
