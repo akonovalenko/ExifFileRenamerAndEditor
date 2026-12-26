@@ -22,9 +22,15 @@ namespace ExifFileRenamer
         DateTime CreatedOn { get; }
         long SizeInBytes { get; }
         string FullName { get; }
-
+        string NewFileFullName { get; }
+        ImageInfo Bitmap { get; }
         bool IsExifImage { get; }
         ExifInfo Exif { get; }
         bool IsBitmapImage { get; }
+
+        void SetStatus(string status);
+        void UpdateName(string name);
+        void SetDefaultStatus();
+        void CommitRename();
     }
 }

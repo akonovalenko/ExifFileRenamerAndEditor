@@ -1,3 +1,4 @@
+using ExifImageRenamer.Code;
 using System;
 
 namespace ExifFileRenamer
@@ -18,9 +19,9 @@ namespace ExifFileRenamer
         /// <param name="appFileNameTemplate">The file name template.</param>
         /// <param name="imageFile">The image file information.</param>
         /// <param name="fileNumber">The file number.</param>
-        public void Create(FileNameTemplateFactory appFileNameTemplate, IProcessingFileInfo imageFile, int fileNumber)
+        public void Create(IFileNameTemplate appFileNameTemplate, IProcessingFileInfo imageFile, int fileNumber)
         {
-            var fileItem = imageFile as ProcessingFileInfo;
+            var fileItem = imageFile;
             if (fileItem == null)
                 return;
 
@@ -41,7 +42,7 @@ namespace ExifFileRenamer
                 imageSize = string.Format("{0}x{1}", fileItem.Bitmap.Width, fileItem.Bitmap.Height);
             }
 
-            var fileNameTemplate = new FileNameTemplateFactory(
+            var fileNameTemplate = new FileNameTemplateBuilder(
                 appFileNameTemplate.UseDateTimePart,
                 appFileNameTemplate.UseSuffixDelimiter,
                 appFileNameTemplate.UseCounterSuffix,
@@ -64,7 +65,7 @@ namespace ExifFileRenamer
 
             var result = fileNameTemplate.Build();
 
-            result = SanitizeFileName(result);
+            result = FileHelper.SanitizeFileName(result);
             if (string.IsNullOrEmpty(result))
                 result = fileItem.OriginalNamePart;
 
@@ -72,57 +73,12 @@ namespace ExifFileRenamer
 
             if (fileItem.TargetFileName == fileItem.SourceFileName)
             {
-                fileItem.Status = Constants.NO_CHANGES;
+                fileItem.SetStatus(Constants.NO_CHANGES);
             }
             else
             {
                 fileItem.SetDefaultStatus();
             }
-        }
-
-        /// <summary>
-        /// Replaces characters that are not valid in Windows file names and handles
-        /// reserved DOS device names. The extension is kept separately by ProcessingFileInfo.
-        /// </summary>
-        internal static string SanitizeFileName(string fileName)
-        {
-            if (string.IsNullOrEmpty(fileName))
-                return string.Empty;
-
-            var chars = fileName.ToCharArray();
-            for (int i = 0; i < chars.Length; i++)
-            {
-                if (chars[i] < 32 || chars[i] == '<' || chars[i] == '>' ||
-                    chars[i] == ':' || chars[i] == '"' || chars[i] == '/' ||
-                    chars[i] == '\\' || chars[i] == '|' || chars[i] == '?' || chars[i] == '*')
-                    chars[i] = '_';
-            }
-
-            var result = new string(chars).Trim().TrimEnd('.');
-            if (result.Length == 0)
-                return string.Empty;
-
-            var deviceName = result.Split('.')[0].TrimEnd(' ', '.');
-            if (IsReservedDeviceName(deviceName))
-                result = "_" + result;
-
-            return result;
-        }
-
-        private static bool IsReservedDeviceName(string name)
-        {
-            if (string.Equals(name, "CON", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(name, "PRN", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(name, "AUX", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(name, "NUL", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(name, "CONIN$", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(name, "CONOUT$", StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            return name.Length == 4 &&
-                (name.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ||
-                 name.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) &&
-                name[3] >= '1' && name[3] <= '9';
         }
 
         #endregion
@@ -158,10 +114,10 @@ namespace ExifFileRenamer
         /// <param name="fnTemplate">The file name template.</param>
         /// <param name="imageFile">The image file information.</param>
         /// <returns>The EXIF date and time string.</returns>
-        private string CreateExifDateTime(FileNameTemplateFactory fnTemplate, IProcessingFileInfo imageFile)
+        private string CreateExifDateTime(IFileNameTemplate fnTemplate, IProcessingFileInfo imageFile)
         {
             string dateTime = string.Empty;
-            var fileItem = imageFile as ProcessingFileInfo;
+            var fileItem = imageFile;
             if (fileItem == null)
                 return dateTime;
 

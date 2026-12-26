@@ -5,12 +5,12 @@ using System.Runtime.CompilerServices;
 namespace ExifFileRenamer
 {
     /// <summary>
-    /// File name template generator
+    /// Builds file names from the selected template parts.
     /// </summary>
     /// <author>Alexey Konovalenko</author>
     /// <created>28/12/2008</created>
     /// <version>1.1.1.0</version>
-    public class FileNameTemplateFactory : INotifyPropertyChanged
+    public class FileNameTemplateBuilder : INotifyPropertyChanged, IFileNameTemplate
     {
         #region Public events
 
@@ -142,7 +142,7 @@ namespace ExifFileRenamer
 
         #region Constructors
 
-        public FileNameTemplateFactory(
+        public FileNameTemplateBuilder(
             bool useDateTimePart,
             bool useSuffixDelimiter,
             bool useCounterSuffix,

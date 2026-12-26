@@ -137,6 +137,11 @@ namespace ExifFileRenamer
 
         #region Object methods
 
+        public void SetStatus(string status)
+        {
+            this.Status = status;
+        }
+
         /// <summary>
         /// Updates the new name of the file based on the provided name, preserving the original directory and extension.
         /// </summary>

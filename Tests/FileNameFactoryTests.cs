@@ -1,4 +1,5 @@
 using ExifFileRenamer;
+using ExifImageRenamer.Code;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ExifRenamer.Tests
@@ -14,7 +15,7 @@ namespace ExifRenamer.Tests
         [DataRow(" leading and trailing ", "leading and trailing")]
         public void SanitizeFileName_ReplacesInvalidCharactersAndTrims(string input, string expected)
         {
-            Assert.AreEqual(expected, FileNameFactory.SanitizeFileName(input));
+            Assert.AreEqual(expected, FileHelper.SanitizeFileName(input));
         }
 
         [DataTestMethod]
@@ -27,27 +28,27 @@ namespace ExifRenamer.Tests
         [DataRow("CONOUT$.txt", "_CONOUT$.txt")]
         public void SanitizeFileName_PrefixesReservedDeviceNames(string input, string expected)
         {
-            Assert.AreEqual(expected, FileNameFactory.SanitizeFileName(input));
+            Assert.AreEqual(expected, FileHelper.SanitizeFileName(input));
         }
 
         [TestMethod]
         public void SanitizeFileName_LeavesValidUnicodeNameUnchanged()
         {
             const string name = "Фотоаппарат-Камера_2026";
-            Assert.AreEqual(name, FileNameFactory.SanitizeFileName(name));
+            Assert.AreEqual(name, FileHelper.SanitizeFileName(name));
         }
 
         [TestMethod]
         public void SanitizeFileName_OnlyDotsAndSpaces_ReturnsEmpty()
         {
-            Assert.AreEqual(string.Empty, FileNameFactory.SanitizeFileName("...   "));
+            Assert.AreEqual(string.Empty, FileHelper.SanitizeFileName("...   "));
         }
 
         [TestMethod]
         public void SanitizeFileName_DoesNotChangeValidName()
         {
             const string name = "20261020_Canon-EOS_R5";
-            Assert.AreEqual(name, FileNameFactory.SanitizeFileName(name));
+            Assert.AreEqual(name, FileHelper.SanitizeFileName(name));
         }
     }
 }

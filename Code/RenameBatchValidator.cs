@@ -15,7 +15,7 @@ namespace ExifFileRenamer
         /// </summary>
         /// <param name="files">The list of files to validate.</param>
         /// <returns>A list of conflict messages.</returns>
-        public static IReadOnlyList<string> FindConflicts(IEnumerable<ProcessingFileInfo> files)
+        public static IReadOnlyList<string> FindConflicts(IEnumerable<IProcessingFileInfo> files)
         {
             var candidates = files
                 .Where(f => f != null && !string.IsNullOrWhiteSpace(f.NewFileFullName)
@@ -23,7 +23,7 @@ namespace ExifFileRenamer
                 .ToList();
 
             var conflicts = new List<string>();
-            var targets = new Dictionary<string, ProcessingFileInfo>(StringComparer.OrdinalIgnoreCase);
+            var targets = new Dictionary<string, IProcessingFileInfo>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var file in candidates)
             {

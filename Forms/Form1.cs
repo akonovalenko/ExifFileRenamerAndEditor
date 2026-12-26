@@ -19,7 +19,7 @@ namespace ExifFileRenamer
     {
         #region Private fields
         private ApplicationState appState;
-        private FileNameTemplateFactory _fileNameTemplate;
+        private FileNameTemplateBuilder _fileNameTemplate;
         private BackgroundWorker refreshBgWorker;
         private BackgroundWorker renameBgWorker;
         private BackgroundWorker analyzeBgWorker;
@@ -68,7 +68,7 @@ namespace ExifFileRenamer
 
         private void InitializeUserComponents()
         {
-            this._fileNameTemplate = new FileNameTemplateFactory(
+            this._fileNameTemplate = new FileNameTemplateBuilder(
             chDateTimePrefix.Checked,
             chSuffixDelimiter.Checked,
             chCounter.Checked,
@@ -953,7 +953,6 @@ namespace ExifFileRenamer
             }
 
             var renameCandidates = appState.ImagesFiles
-                .OfType<ProcessingFileInfo>()
                 .Where(fi => fi.Selected
                     && !(skipUnprocessedLocal && !fi.IsExifImage)
                     && fi.Status != Constants.NO_CHANGES);
@@ -996,7 +995,6 @@ namespace ExifFileRenamer
             Invoke(new Action(() => skipUnprocessed = chSkipUnprocessed.Checked));
 
             var candidates = appState.ImagesFiles
-                .OfType<ProcessingFileInfo>()
                 .Where(fi => fi.Selected
                     && !(skipUnprocessed && !fi.IsExifImage)
                     && fi.Status != Constants.NO_CHANGES);
@@ -1153,14 +1151,14 @@ namespace ExifFileRenamer
             }
         }
 
-        private List<ProcessingFileInfo> GetFilesWithoutExif(bool selectedOnly)
+        private List<IProcessingFileInfo> GetFilesWithoutExif(bool selectedOnly)
         {
-            var result = new List<ProcessingFileInfo>();
+            var result = new List<IProcessingFileInfo>();
             if (selectedOnly)
             {
                 foreach (DataGridViewRow row in dataGridViewFiles.SelectedRows)
                 {
-                    var fi = row.DataBoundItem as ProcessingFileInfo;
+                    var fi = row.DataBoundItem as IProcessingFileInfo;
                     if (fi != null && !fi.IsExifImage && fi.IsBitmapImage)
                         result.Add(fi);
                 }
@@ -1170,22 +1168,21 @@ namespace ExifFileRenamer
             {
                 foreach (var item in appState.ImagesFiles)
                 {
-                    var fi = item as ProcessingFileInfo;
-                    if (fi != null && !fi.IsExifImage && fi.IsBitmapImage)
-                        result.Add(fi);
+                    if (!item.IsExifImage && item.IsBitmapImage)
+                        result.Add(item);
                 }
             }
             return result;
         }
 
-        private List<ProcessingFileInfo> GetFilesWithExif(bool selectedOnly)
+        private List<IProcessingFileInfo> GetFilesWithExif(bool selectedOnly)
         {
-            var result = new List<ProcessingFileInfo>();
+            var result = new List<IProcessingFileInfo>();
             if (selectedOnly)
             {
                 foreach (DataGridViewRow row in dataGridViewFiles.SelectedRows)
                 {
-                    var fi = row.DataBoundItem as ProcessingFileInfo;
+                    var fi = row.DataBoundItem as IProcessingFileInfo;
                     if (fi != null && fi.IsExifImage)
                         result.Add(fi);
                 }
@@ -1195,15 +1192,14 @@ namespace ExifFileRenamer
             {
                 foreach (var item in appState.ImagesFiles)
                 {
-                    var fi = item as ProcessingFileInfo;
-                    if (fi != null && fi.IsExifImage)
-                        result.Add(fi);
+                    if (item.IsExifImage)
+                        result.Add(item);
                 }
             }
             return result;
         }
 
-        private List<ProcessingFileInfo> GetFilesWithExifDate(bool selectedOnly)
+        private List<IProcessingFileInfo> GetFilesWithExifDate(bool selectedOnly)
         {
             var result = this.GetFilesWithExif(selectedOnly);
             result.RemoveAll(fi => fi.Exif == null || fi.Exif.OriginalDateTime == default(DateTime));
@@ -1211,10 +1207,12 @@ namespace ExifFileRenamer
         }
 
         /// <summary>
-        /// Runs an EXIF write operation over a list of files on a background worker.
-        /// The operation returns null on success or an error text for the Status column.
+        /// Runs an EXIF batch operation asynchronously for the specified files and updates their status.
         /// </summary>
-        private void RunExifBatchWorker(List<ProcessingFileInfo> targets, Func<ProcessingFileInfo, string> operation, string operationName)
+        /// <param name="targets">The files to process.</param>
+        /// <param name="operation">The operation to apply to each file.</param>
+        /// <param name="operationName">The display name of the operation.</param>
+        private void RunExifBatchWorker(IList<IProcessingFileInfo> targets, Func<IProcessingFileInfo, string> operation, string operationName)
         {
             var worker = new BackgroundWorker { WorkerReportsProgress = true, WorkerSupportsCancellation = true };
             exifBatchBgWorker = worker;
@@ -1235,7 +1233,7 @@ namespace ExifFileRenamer
                     if (error != null)
                     {
                         failed++;
-                        target.Status = error;
+                        target.SetStatus(error);
                     }
                     else
                     {

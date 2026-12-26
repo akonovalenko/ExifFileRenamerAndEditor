@@ -44,6 +44,8 @@
 	<ItemGroup>
 		<Compile Include="Code\ExifTagChange.cs" />
 		<Compile Include="Code\ExifValuesMapper.cs" />
+		<Compile Include="Code\FileHelper.cs" />
+		<Compile Include="Interfaces\IFileNameTemplate.cs" />
 		<Compile Include="Services\FileScanService.cs" />
 		<Compile Include="Services\ImageOrientationService.cs" />
 		<Compile Include="Model\RenameBatchResult.cs" />
@@ -53,7 +55,7 @@
 		<Compile Include="Model\AddExifRequest.cs" />
 		<Compile Include="Model\ApplicationState.cs" />
 		<Compile Include="Common\Constants.cs" />
-		<Compile Include="Code\FileNameTemplateFactory.cs" />
+		<Compile Include="Code\FileNameTemplateBuilder.cs" />
 		<Compile Include="Code\FileNameFactory.cs" />
 		<Compile Include="Services\ImageInfoExtractorService.cs" />
 		<Compile Include="Interfaces\ISettingsProvider.cs" />

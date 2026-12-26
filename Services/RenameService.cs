@@ -18,12 +18,12 @@ namespace ExifImageRenamer.Services
     internal sealed class RenameService
     {
         public RenameBatchResult Rename(
-            IEnumerable<ProcessingFileInfo> files,
+            IEnumerable<IProcessingFileInfo> files,
             Func<bool> cancellationRequested,
             Action<int, int> progressChanged = null)
         {
             if (files == null) throw new ArgumentNullException(nameof(files));
-            var batch = new List<ProcessingFileInfo>(files);
+            var batch = new List<IProcessingFileInfo>(files);
             var result = new RenameBatchResult();
             int total = batch.Count;
 
@@ -41,12 +41,12 @@ namespace ExifImageRenamer.Services
                     File.Move(file.FullName, file.NewFileFullName);
                     result.Journal.Add(new KeyValuePair<string, string>(file.FullName, file.NewFileFullName));
                     file.CommitRename();
-                    file.Status = "renamed";
+                    file.SetStatus("renamed");
                     result.RenamedCount++;
                 }
                 catch (Exception ex)
                 {
-                    file.Status = ex.Message;
+                    file.SetStatus(ex.Message);
                     result.FailedCount++;
                 }
 
