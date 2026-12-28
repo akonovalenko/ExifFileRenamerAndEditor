@@ -10,14 +10,14 @@ namespace ExifImageRenamer.Model
     /// </summary>
     internal class AddExifRequest
     {
-        public AddExifDateSource DateSource;
-        public DateTime FixedDate;
-        public string Description;
-        public string MakeName;
-        public string ModelName;
-        public string Artist;
-        public string Copyright;
-        public bool WriteFullTemplate;
+        public AddExifDateSource DateSource { get; set; }
+        public DateTime FixedDate { get; set; }
+        public string Description { get; set; }
+        public string MakeName { get; set; }
+        public string ModelName { get; set; }
+        public string Artist { get; set; }
+        public string Copyright { get; set; }
+        public bool WriteFullTemplate { get; set; }
 
         public ExifEditValues CreateValuesFor(FileInfo file)
         {

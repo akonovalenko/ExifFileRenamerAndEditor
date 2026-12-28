@@ -28,7 +28,6 @@ namespace ExifFileRenamer
         private bool _useImageOrientation;
         private bool _useImageSize;
         private bool _useSoftWareName;
-
         private string _imageFileNamePrefix;
         private string _dateTimePart;
         private string _suffixDelimiter;

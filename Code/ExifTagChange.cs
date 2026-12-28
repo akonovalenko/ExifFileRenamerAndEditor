@@ -7,9 +7,9 @@ namespace ExifFileRenamer
     /// </summary>
     public class ExifTagChange
     {
-        public int Tag;
-        public short Type;      // 2 = ASCII, 4 = LONG (used for IFD pointers)
-        public byte[] Data;     // raw value bytes (text incl. trailing NUL); null = remove tag
+        public int Tag { get; set; }
+        public short Type { get; set; }      // 2 = ASCII, 4 = LONG (used for IFD pointers)
+        public byte[] Data { get; set; }     // raw value bytes (text incl. trailing NUL); null = remove tag
 
         /// <summary>
         /// Create an ExifTagChange for a text EXIF tag encoded as UTF-8 with a trailing null terminator.
@@ -26,7 +26,12 @@ namespace ExifFileRenamer
                 : new ExifTagChange { Tag = tag, Type = 2, Data = Encoding.UTF8.GetBytes(value + "\0") };
         }
 
-        /// <summary>ASCII tag that is always written, even for an empty string (stored as a lone NUL).</summary>
+        /// <summary>
+        /// Creates an EXIF tag change containing an ASCII string value.
+        /// </summary>
+        /// <param name="tag">The EXIF tag identifier.</param>
+        /// <param name="value">The ASCII value to store. A null value is treated as an empty string.</param>
+        /// <returns>An EXIF tag change encoded as UTF-8 data with a null terminator.</returns>
         public static ExifTagChange Ascii(int tag, string value)
         {
             return new ExifTagChange { Tag = tag, Type = 2, Data = Encoding.UTF8.GetBytes((value ?? string.Empty) + "\0") };

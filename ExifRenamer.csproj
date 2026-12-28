@@ -51,6 +51,7 @@
 		<Compile Include="Model\RenameBatchResult.cs" />
 		<Compile Include="Services\RenameService.cs" />
 		<Compile Include="Code\TiffExifEditor.cs" />
+		<Compile Include="Code\TiffBufferHelper.cs" />
 		<Compile Include="Model\AddExifDateSource.cs" />
 		<Compile Include="Model\AddExifRequest.cs" />
 		<Compile Include="Model\ApplicationState.cs" />
