@@ -1,4 +1,5 @@
 ﻿
+using ExifFileRenamer;
 using ExifFileRenamer.Model;
 using System;
 using System.Drawing;
@@ -141,7 +142,7 @@ namespace ExifImageRenamer.Services
                                 break;
                             case 306:
                                 if (result.OriginalDateTime == default &&
-                                    DateTime.TryParseExact(value.TrimEnd('\0'), "yyyy:MM:dd HH:mm:ss",
+                                    DateTime.TryParseExact(value.TrimEnd('\0'), Constants.EXIF_DATE_FORMAT,
                                         CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt3))
                                     result.OriginalDateTime = dt3;
                                 break;
@@ -178,7 +179,7 @@ namespace ExifImageRenamer.Services
                                 result.ExifVersion = value.TrimEnd('\0');
                                 break;
                             case 36867:
-                                if (DateTime.TryParseExact(value.TrimEnd('\0'), "yyyy:MM:dd HH:mm:ss",
+                                if (DateTime.TryParseExact(value.TrimEnd('\0'), Constants.EXIF_DATE_FORMAT,
                                     CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt))
                                     result.OriginalDateTime = dt;
                                 break;

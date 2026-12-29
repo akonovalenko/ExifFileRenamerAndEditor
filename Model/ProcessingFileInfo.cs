@@ -12,6 +12,8 @@ namespace ExifFileRenamer
     /// <version>version 1.1.1.0</version>
     internal class ProcessingFileInfo : IComparable<ProcessingFileInfo>, IProcessingFileInfo
     {
+        private const string STATUS_IMAGE_WITH_EXIF = "Image with EXIF";
+        private const string STATUS_IMAGE_WITHOUT_EXIF = "Image non EXIF";
 
         #region Private fields
 
@@ -100,7 +102,7 @@ namespace ExifFileRenamer
         {
             this._exifInfo = exif;
             this.IsExifImage = true;
-            this.Status = "Image with EXIF";
+            this.Status = STATUS_IMAGE_WITH_EXIF;
             this.ErrorText = error;
             this.Selected = true;
         }
@@ -116,7 +118,7 @@ namespace ExifFileRenamer
         {
             this._imageInfo = imageInfo;
             this.IsBitmapImage = true;
-            this.Status = "Image non EXIF";
+            this.Status = STATUS_IMAGE_WITHOUT_EXIF;
             this.ErrorText = error;
             this.Selected = true;
         }
@@ -173,11 +175,11 @@ namespace ExifFileRenamer
         {
             if (this.IsExifImage)
             {
-                this.Status = "Image with EXIF";
+                this.Status = STATUS_IMAGE_WITH_EXIF;
             }
             else if (this.IsBitmapImage)
             {
-                this.Status = "Image non EXIF";
+                this.Status = STATUS_IMAGE_WITHOUT_EXIF;
             }
             else
             {

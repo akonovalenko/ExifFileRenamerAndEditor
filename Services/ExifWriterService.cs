@@ -69,7 +69,7 @@ namespace ExifImageRenamer.Services
             }
             catch (Exception ex)
             {
-                errors = string.Format("Error source: {0}; Error message: {1};", ex.Source, ex);
+                errors = string.Format(Constants.ERROR_MESSAGE_FORMAT, ex.Source, ex);
                 return false;
             }
         }
@@ -106,7 +106,7 @@ namespace ExifImageRenamer.Services
             }
             catch (Exception ex)
             {
-                errors = string.Format("Error source: {0}; Error message: {1};", ex.Source, ex);
+                errors = string.Format(Constants.ERROR_MESSAGE_FORMAT, ex.Source, ex);
                 return false;
             }
         }
@@ -352,7 +352,7 @@ namespace ExifImageRenamer.Services
         /// <returns>The formatted EXIF date string.</returns>
         private static string FormatExifDate(DateTime value)
         {
-            return value.ToString("yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+            return value.ToString(Constants.EXIF_DATE_FORMAT, CultureInfo.InvariantCulture);
         }
 
         /// <summary>

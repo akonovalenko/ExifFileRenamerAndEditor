@@ -1,3 +1,4 @@
+using ExifFileRenamer;
 using ExifFileRenamer.Model;
 using System;
 using System.Drawing;
@@ -44,7 +45,7 @@ namespace ExifImageRenamer.Services
             catch (Exception ex)
             {
                 isProcessed = false;
-                errors = string.Format("Error source: {0}; Error message: {1};", ex.Source, ex);
+                errors = string.Format(Constants.ERROR_MESSAGE_FORMAT, ex.Source, ex);
             }
             return isProcessed;
         }

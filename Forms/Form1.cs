@@ -17,6 +17,9 @@ namespace ExifFileRenamer
 {
     public partial class Form1 : Form
     {
+        private const string EXIF_SAVE_ERROR_TITLE = "EXIF save error";
+        private const string COLLAPSE_TOOLTIP = "Collapse this section";
+
         #region Private fields
         private ApplicationState appState;
         private FileNameTemplateBuilder _fileNameTemplate;
@@ -164,7 +167,7 @@ namespace ExifFileRenamer
             groupBox.Controls.Add(toggle);
             toggle.BringToFront();
             _groupBoxToggleButtons[groupBox] = toggle;
-            _toolTip.SetToolTip(toggle, "Collapse this section");
+            _toolTip.SetToolTip(toggle, COLLAPSE_TOOLTIP);
 
             groupBox.SizeChanged += (s, e) =>
             {
@@ -199,7 +202,7 @@ namespace ExifFileRenamer
                 toggle.Visible = true;
                 toggle.Text = "▼";
                 toggle.AccessibleName = "Collapse " + groupBox.Text;
-                _toolTip.SetToolTip(toggle, "Collapse this section");
+                _toolTip.SetToolTip(toggle, COLLAPSE_TOOLTIP);
                 toggle.BringToFront();
             }
         }
@@ -612,7 +615,7 @@ namespace ExifFileRenamer
                         if (editForm.ShowDialog(this) != DialogResult.OK) return false;
                         if (!writer.TrySaveExifInfo(fileName, editForm.GetValues(), out string editError))
                         {
-                            MessageBox.Show(this, editError, "EXIF save error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            MessageBox.Show(this, editError, EXIF_SAVE_ERROR_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
                             return false;
                         }
                     }
@@ -626,7 +629,7 @@ namespace ExifFileRenamer
                         var values = addForm.GetRequest().CreateValuesFor(new FileInfo(fileName));
                         if (!writer.TrySaveExifInfo(fileName, values, out string addError))
                         {
-                            MessageBox.Show(this, addError, "EXIF save error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            MessageBox.Show(this, addError, EXIF_SAVE_ERROR_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
                             return false;
                         }
                     }
@@ -767,7 +770,7 @@ namespace ExifFileRenamer
                 var writer = new ExifWriterService();
                 if (!writer.TrySaveExifInfo(fi.FullName, editForm.GetValues(), out string errors))
                 {
-                    MessageBox.Show(errors, "EXIF save error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(errors, EXIF_SAVE_ERROR_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
                 this.ReloadFileInfo(fi);

@@ -84,7 +84,7 @@ namespace ExifImageRenamer.Forms
             chSetDateTaken.CheckedChanged += (s, e) => dtDateTaken.Enabled = chSetDateTaken.Checked;
 
             dtDateTaken.Format = DateTimePickerFormat.Custom;
-            dtDateTaken.CustomFormat = "yyyy-MM-dd  HH:mm:ss";
+            dtDateTaken.CustomFormat = ExifFileRenamer.Constants.DATE_TIME_DISPLAY_FORMAT;
             dtDateTaken.ShowUpDown = true;
             dtDateTaken.Enabled = false;
             dtDateTaken.Dock = DockStyle.Fill;

@@ -14,6 +14,9 @@ namespace ExifImageRenamer.Services
     {
         private static readonly byte[] ExifSignature = { 0x45, 0x78, 0x69, 0x66, 0x00, 0x00 }; // "Exif\0\0"
         private const int MAX_TIFF_LENGTH = 65535 - 2 - 6; // segment length field minus signature
+        private const string INVALID_JPEG_MESSAGE = "Not a valid JPEG file (SOI marker missing).";
+        private const string CORRUPT_SEGMENT_STRUCTURE_MESSAGE = "Corrupt JPEG segment structure.";
+        private const string CORRUPT_SEGMENT_LENGTH_MESSAGE = "Corrupt JPEG segment length.";
 
         /// <summary>
         /// Returns new JPEG bytes with the changes applied, or the original array
@@ -22,21 +25,21 @@ namespace ExifImageRenamer.Services
         public static byte[] ApplyExif(byte[] jpeg, List<ExifTagChange> ifd0Changes, List<ExifTagChange> exifIfdChanges)
         {
             if (jpeg == null || jpeg.Length < 4 || jpeg[0] != 0xFF || jpeg[1] != 0xD8)
-                throw new InvalidOperationException("Not a valid JPEG file (SOI marker missing).");
+                throw new InvalidOperationException(INVALID_JPEG_MESSAGE);
 
             int app1Start = -1, app1TotalLen = 0, insertPos = 2;
             int pos = 2;
             while (pos + 4 <= jpeg.Length)
             {
                 if (jpeg[pos] != 0xFF)
-                    throw new InvalidOperationException("Corrupt JPEG segment structure.");
+                    throw new InvalidOperationException(CORRUPT_SEGMENT_STRUCTURE_MESSAGE);
                 if (jpeg[pos + 1] == 0xFF) { pos++; continue; } // fill byte
                 byte marker = jpeg[pos + 1];
                 if (marker == 0xDA || marker == 0xD9) // SOS / EOI: metadata section is over
                     break;
                 int segLen = (jpeg[pos + 2] << 8) | jpeg[pos + 3];
                 if (segLen < 2 || pos + 2 + segLen > jpeg.Length)
-                    throw new InvalidOperationException("Corrupt JPEG segment length.");
+                    throw new InvalidOperationException(CORRUPT_SEGMENT_LENGTH_MESSAGE);
                 if (marker == 0xE1 && app1Start < 0 && HasExifSignature(jpeg, pos + 4, segLen - 2))
                 {
                     app1Start = pos;
@@ -85,7 +88,7 @@ namespace ExifImageRenamer.Services
         public static byte[] RemoveExif(byte[] jpeg)
         {
             if (jpeg == null || jpeg.Length < 4 || jpeg[0] != 0xFF || jpeg[1] != 0xD8)
-                throw new InvalidOperationException("Not a valid JPEG file (SOI marker missing).");
+                throw new InvalidOperationException(INVALID_JPEG_MESSAGE);
 
             var result = new MemoryStream(jpeg.Length);
             result.Write(jpeg, 0, 2); // SOI
@@ -94,14 +97,14 @@ namespace ExifImageRenamer.Services
             while (pos + 4 <= jpeg.Length)
             {
                 if (jpeg[pos] != 0xFF)
-                    throw new InvalidOperationException("Corrupt JPEG segment structure.");
+                    throw new InvalidOperationException(CORRUPT_SEGMENT_STRUCTURE_MESSAGE);
                 if (jpeg[pos + 1] == 0xFF) { result.WriteByte(jpeg[pos]); pos++; continue; } // fill byte
                 byte marker = jpeg[pos + 1];
                 if (marker == 0xDA || marker == 0xD9) // SOS / EOI: metadata section is over
                     break;
                 int segLen = (jpeg[pos + 2] << 8) | jpeg[pos + 3];
                 if (segLen < 2 || pos + 2 + segLen > jpeg.Length)
-                    throw new InvalidOperationException("Corrupt JPEG segment length.");
+                    throw new InvalidOperationException(CORRUPT_SEGMENT_LENGTH_MESSAGE);
                 if (marker == 0xE1 && HasExifSignature(jpeg, pos + 4, segLen - 2))
                     removed = true; // skip the whole EXIF segment
                 else
