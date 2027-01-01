@@ -23,53 +23,53 @@ namespace ExifFileRenamer
 
         public string Name
         {
-            get { return _name; }
-            set { _name = value; }
+            get { return this._name; }
+            set { this._name = value; }
         }
 
         public string Extension
         {
-            get { return _extension; }
-            set { _extension = value; }
+            get { return this._extension; }
+            set { this._extension = value; }
         }
 
         public string FullName
         {
-            get { return _fullFileName; }
-            set { _fullFileName = value; }
+            get { return this._fullFileName; }
+            set { this._fullFileName = value; }
         }
 
         public string DirectoryName
         {
-            get { return _directoryName; }
-            set { _directoryName = value; }
+            get { return this._directoryName; }
+            set { this._directoryName = value; }
         }
 
         public long SizeInBytes
         {
-            get { return _sizeInBytes; }
-            set { _sizeInBytes = value; }
+            get { return this._sizeInBytes; }
+            set { this._sizeInBytes = value; }
         }
 
         public DateTime CreatedOn
         {
-            get { return _creationDateTime; }
-            set { _creationDateTime = value; }
+            get { return this._creationDateTime; }
+            set { this._creationDateTime = value; }
         }
 
         public string OriginalNamePart
         {
             get
             {
-                if (string.IsNullOrEmpty(_fullFileName))
+                if (string.IsNullOrEmpty(this._fullFileName))
                 {
                     return string.Empty;
                 }
                 else
                 {
-                    if (_fullFileName.EndsWith(this._extension))
+                    if (this._fullFileName.EndsWith(this._extension))
                     {
-                        return _fullFileName.Substring(0, _fullFileName.LastIndexOf(this._extension));
+                        return this._fullFileName.Substring(0, this._fullFileName.LastIndexOf(this._extension));
                     }
                     else
                         return this._name;

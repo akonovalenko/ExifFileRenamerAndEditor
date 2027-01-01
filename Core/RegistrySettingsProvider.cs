@@ -1,3 +1,4 @@
+using ExifImageRenamer.Core;
 using Microsoft.Win32;
 using System;
 

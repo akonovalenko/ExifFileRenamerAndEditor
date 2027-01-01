@@ -1,6 +1,4 @@
-﻿
-using ExifFileRenamer;
-using ExifFileRenamer.Model;
+﻿using ExifFileRenamer.Model;
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -8,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Linq;
+using ExifImageRenamer.Core;
 
 namespace ExifImageRenamer.Services
 {

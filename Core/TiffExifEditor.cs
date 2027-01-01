@@ -35,8 +35,8 @@ namespace ExifFileRenamer
         {
             if (tiff == null)
             {
-                _buf = new List<byte> { 0x49, 0x49, 0x2A, 0x00, 0x00, 0x00, 0x00, 0x00 };
-                _bufferHelper = new TiffBufferHelper(_buf, true);
+                this._buf = new List<byte> { 0x49, 0x49, 0x2A, 0x00, 0x00, 0x00, 0x00, 0x00 };
+                this._bufferHelper = new TiffBufferHelper(this._buf, true);
             }
             else
             {
@@ -47,12 +47,12 @@ namespace ExifFileRenamer
                 else if (tiff[0] == 0x4D && tiff[1] == 0x4D) isLittleEndian = false;
                 else throw new InvalidOperationException("Unknown EXIF byte order marker.");
 
-                _buf = new List<byte>(tiff);
-                _bufferHelper = new TiffBufferHelper(_buf, isLittleEndian);
-                if (_bufferHelper.ReadU16(2) != 42)
+                this._buf = new List<byte>(tiff);
+                this._bufferHelper = new TiffBufferHelper(this._buf, isLittleEndian);
+                if (this._bufferHelper.ReadU16(2) != 42)
                     throw new InvalidOperationException("Invalid TIFF header magic number.");
 
-                ValidateIfdStructure((int)_bufferHelper.ReadU32(4), new HashSet<int>());
+                this.ValidateIfdStructure((int)this._bufferHelper.ReadU32(4), new HashSet<int>());
             }
         }
 
@@ -64,17 +64,17 @@ namespace ExifFileRenamer
         /// <returns>The new TIFF block, or null if the result would contain no EXIF data.</returns>
         private byte[] ApplyCore(List<ExifTagChange> ifd0Changes, List<ExifTagChange> exifIfdChanges)
         {
-            int ifd0Off = (int)_bufferHelper.ReadU32(4);
+            int ifd0Off = (int)this._bufferHelper.ReadU32(4);
 
             int oldExifIfdOff = 0;
             if (ifd0Off != 0)
             {
-                int ptrEntry = FindEntry(ifd0Off, TAG_EXIF_IFD_POINTER);
+                int ptrEntry = this.FindEntry(ifd0Off, TAG_EXIF_IFD_POINTER);
                 if (ptrEntry >= 0)
-                    oldExifIfdOff = (int)_bufferHelper.ReadU32(ptrEntry + 8);
+                    oldExifIfdOff = (int)this._bufferHelper.ReadU32(ptrEntry + 8);
             }
 
-            int newExifIfdOff = EditIfd(oldExifIfdOff, exifIfdChanges);
+            int newExifIfdOff = this.EditIfd(oldExifIfdOff, exifIfdChanges);
 
             var allIfd0Changes = new List<ExifTagChange>(ifd0Changes);
             if (newExifIfdOff != oldExifIfdOff)
@@ -83,15 +83,15 @@ namespace ExifFileRenamer
                 {
                     Tag = TAG_EXIF_IFD_POINTER,
                     Type = 4,
-                    Data = newExifIfdOff == 0 ? null : _bufferHelper.U32Bytes((uint)newExifIfdOff)
+                    Data = newExifIfdOff == 0 ? null : this._bufferHelper.U32Bytes((uint)newExifIfdOff)
                 });
             }
 
-            int newIfd0Off = EditIfd(ifd0Off, allIfd0Changes);
+            int newIfd0Off = this.EditIfd(ifd0Off, allIfd0Changes);
             if (newIfd0Off == 0)
                 return null;
-            _bufferHelper.WriteU32(4, (uint)newIfd0Off);
-            return _buf.ToArray();
+            this._bufferHelper.WriteU32(4, (uint)newIfd0Off);
+            return this._buf.ToArray();
         }
 
         /// <summary>
@@ -103,14 +103,14 @@ namespace ExifFileRenamer
             if (ifdOff == 0)
             {
                 var adds = changes.Where(c => c.Data != null).Cast<object>().ToList();
-                return adds.Count == 0 ? 0 : WriteNewIfd(adds, 0);
+                return adds.Count == 0 ? 0 : this.WriteNewIfd(adds, 0);
             }
 
-            int count = _bufferHelper.ReadU16(ifdOff);
+            int count = this._bufferHelper.ReadU16(ifdOff);
             bool needRebuild = false;
             foreach (var change in changes)
             {
-                bool exists = FindEntry(ifdOff, change.Tag) >= 0;
+                bool exists = this.FindEntry(ifdOff, change.Tag) >= 0;
                 if (exists != (change.Data != null))
                     needRebuild = true;
             }
@@ -118,7 +118,7 @@ namespace ExifFileRenamer
             if (!needRebuild)
             {
                 foreach (var change in changes.Where(c => c.Data != null))
-                    PatchEntry(FindEntry(ifdOff, change.Tag), change);
+                    this.PatchEntry(this.FindEntry(ifdOff, change.Tag), change);
                 return ifdOff;
             }
 
@@ -129,24 +129,24 @@ namespace ExifFileRenamer
             for (int i = 0; i < count; i++)
             {
                 int entryOff = ifdOff + 2 + i * 12;
-                int tag = _bufferHelper.ReadU16(entryOff);
+                int tag = this._bufferHelper.ReadU16(entryOff);
                 var change = changes.FirstOrDefault(c => c.Tag == tag);
                 if (change == null)
-                    items.Add(_bufferHelper.GetRaw(entryOff, 12));
+                    items.Add(this._bufferHelper.GetRaw(entryOff, 12));
                 else if (change.Data != null && replacedTags.Add(tag))
                     items.Add(change);
                 // change.Data == null → drop the entry
             }
             foreach (var change in changes)
             {
-                if (change.Data != null && FindEntry(ifdOff, change.Tag) < 0 && replacedTags.Add(change.Tag))
+                if (change.Data != null && this.FindEntry(ifdOff, change.Tag) < 0 && replacedTags.Add(change.Tag))
                     items.Add(change);
             }
 
             if (items.Count == 0)
                 return 0;
-            int nextIfd = (int)_bufferHelper.ReadU32(ifdOff + 2 + count * 12);
-            return WriteNewIfd(items, nextIfd);
+            int nextIfd = (int)this._bufferHelper.ReadU32(ifdOff + 2 + count * 12);
+            return this.WriteNewIfd(items, nextIfd);
         }
 
         /// <summary>
@@ -155,44 +155,44 @@ namespace ExifFileRenamer
         /// </summary>
         private int WriteNewIfd(List<object> items, int nextIfdOffset)
         {
-            items.Sort((a, b) => ItemTag(a).CompareTo(ItemTag(b)));
+            items.Sort((a, b) => this.ItemTag(a).CompareTo(this.ItemTag(b)));
 
             var externalOffsets = new Dictionary<ExifTagChange, int>();
             foreach (var item in items)
             {
                 var change = item as ExifTagChange;
                 if (change != null && change.Data.Length > 4)
-                    externalOffsets[change] = _bufferHelper.AppendAligned(change.Data);
+                    externalOffsets[change] = this._bufferHelper.AppendAligned(change.Data);
             }
 
-            if ((_buf.Count & 1) == 1)
-                _buf.Add(0);
-            int ifdOff = _buf.Count;
+            if ((this._buf.Count & 1) == 1)
+                this._buf.Add(0);
+            int ifdOff = this._buf.Count;
 
-            _bufferHelper.AppendU16((ushort)items.Count);
+            this._bufferHelper.AppendU16((ushort)items.Count);
             foreach (var item in items)
             {
                 var raw = item as byte[];
                 if (raw != null)
                 {
-                    _buf.AddRange(raw);
+                    this._buf.AddRange(raw);
                     continue;
                 }
                 var change = (ExifTagChange)item;
-                _bufferHelper.AppendU16((ushort)change.Tag);
-                _bufferHelper.AppendU16((ushort)change.Type);
-                _bufferHelper.AppendU32((uint)ValueCount(change));
+                this._bufferHelper.AppendU16((ushort)change.Tag);
+                this._bufferHelper.AppendU16((ushort)change.Type);
+                this._bufferHelper.AppendU32((uint)ValueCount(change));
                 if (change.Data.Length > 4)
                 {
-                    _bufferHelper.AppendU32((uint)externalOffsets[change]);
+                    this._bufferHelper.AppendU32((uint)externalOffsets[change]);
                 }
                 else
                 {
                     for (int i = 0; i < 4; i++)
-                        _buf.Add(i < change.Data.Length ? change.Data[i] : (byte)0);
+                        this._buf.Add(i < change.Data.Length ? change.Data[i] : (byte)0);
                 }
             }
-            _bufferHelper.AppendU32((uint)nextIfdOffset);
+            this._bufferHelper.AppendU32((uint)nextIfdOffset);
             return ifdOff;
         }
 
@@ -205,27 +205,27 @@ namespace ExifFileRenamer
         /// <param name="change">The change to apply.</param>
         private void PatchEntry(int entryOff, ExifTagChange change)
         {
-            int oldType = _bufferHelper.ReadU16(entryOff + 2);
-            long oldByteLen = _bufferHelper.ReadU32(entryOff + 4) * (long)TypeSize(oldType);
+            int oldType = this._bufferHelper.ReadU16(entryOff + 2);
+            long oldByteLen = this._bufferHelper.ReadU32(entryOff + 4) * (long)TypeSize(oldType);
 
-            _bufferHelper.WriteU16(entryOff + 2, (ushort)change.Type);
-            _bufferHelper.WriteU32(entryOff + 4, (uint)ValueCount(change));
+            this._bufferHelper.WriteU16(entryOff + 2, (ushort)change.Type);
+            this._bufferHelper.WriteU32(entryOff + 4, (uint)ValueCount(change));
 
             if (change.Data.Length <= 4)
             {
                 for (int i = 0; i < 4; i++)
-                    _bufferHelper.WriteByte(entryOff + 8 + i, i < change.Data.Length ? change.Data[i] : (byte)0);
+                    this._bufferHelper.WriteByte(entryOff + 8 + i, i < change.Data.Length ? change.Data[i] : (byte)0);
             }
             else if (oldByteLen > 4 && oldByteLen >= change.Data.Length)
             {
                 // new value fits into the old external storage — reuse it
-                int off = (int)_bufferHelper.ReadU32(entryOff + 8);
+                int off = (int)this._bufferHelper.ReadU32(entryOff + 8);
                 for (int i = 0; i < change.Data.Length; i++)
-                    _bufferHelper.WriteByte(off + i, change.Data[i]);
+                    this._bufferHelper.WriteByte(off + i, change.Data[i]);
             }
             else
             {
-                _bufferHelper.WriteU32(entryOff + 8, (uint)_bufferHelper.AppendAligned(change.Data));
+                this._bufferHelper.WriteU32(entryOff + 8, (uint)this._bufferHelper.AppendAligned(change.Data));
             }
         }
 
@@ -247,25 +247,25 @@ namespace ExifFileRenamer
                 if (ifdOffset < 8)
                     throw new InvalidOperationException("EXIF IFD offset is invalid.");
 
-                int count = _bufferHelper.ReadU16(ifdOffset);
+                int count = this._bufferHelper.ReadU16(ifdOffset);
                 long tableEnd = (long)ifdOffset + 2L + count * 12L + 4L;
-                if (tableEnd > _buf.Count)
+                if (tableEnd > this._buf.Count)
                     throw new InvalidOperationException("EXIF IFD table is truncated.");
 
                 int exifIfdOffset = 0;
                 for (int i = 0; i < count; i++)
                 {
                     int entryOffset = ifdOffset + 2 + i * 12;
-                    int tag = _bufferHelper.ReadU16(entryOffset);
-                    int type = _bufferHelper.ReadU16(entryOffset + 2);
-                    uint valueCount = _bufferHelper.ReadU32(entryOffset + 4);
+                    int tag = this._bufferHelper.ReadU16(entryOffset);
+                    int type = this._bufferHelper.ReadU16(entryOffset + 2);
+                    uint valueCount = this._bufferHelper.ReadU32(entryOffset + 4);
                     int typeSize = TypeSizeForValidation(type);
                     long valueLength = (long)valueCount * typeSize;
 
                     if (valueLength > 4)
                     {
-                        uint rawOffset = _bufferHelper.ReadU32(entryOffset + 8);
-                        if (rawOffset > int.MaxValue || (long)rawOffset + valueLength > _buf.Count)
+                        uint rawOffset = this._bufferHelper.ReadU32(entryOffset + 8);
+                        if (rawOffset > int.MaxValue || (long)rawOffset + valueLength > this._buf.Count)
                             throw new InvalidOperationException("EXIF value data is outside the TIFF block.");
                     }
 
@@ -273,14 +273,14 @@ namespace ExifFileRenamer
                     {
                         if (type != 4 || valueCount != 1)
                             throw new InvalidOperationException("Exif IFD pointer has an invalid type or count.");
-                        uint rawOffset = _bufferHelper.ReadU32(entryOffset + 8);
+                        uint rawOffset = this._bufferHelper.ReadU32(entryOffset + 8);
                         if (rawOffset > int.MaxValue)
                             throw new InvalidOperationException("Exif IFD pointer is outside the TIFF block.");
                         exifIfdOffset = (int)rawOffset;
                     }
                 }
 
-                uint nextIfdRawOffset = _bufferHelper.ReadU32(ifdOffset + 2 + count * 12);
+                uint nextIfdRawOffset = this._bufferHelper.ReadU32(ifdOffset + 2 + count * 12);
                 if (nextIfdRawOffset > int.MaxValue)
                     throw new InvalidOperationException("Next IFD pointer is outside the TIFF block.");
                 int nextIfdOffset = (int)nextIfdRawOffset;
@@ -307,13 +307,13 @@ namespace ExifFileRenamer
         /// <exception cref="InvalidOperationException"></exception>
         private int FindEntry(int ifdOff, int tag)
         {
-            if (ifdOff <= 0 || ifdOff + 2 > _buf.Count)
+            if (ifdOff <= 0 || ifdOff + 2 > this._buf.Count)
                 throw new InvalidOperationException("EXIF IFD offset is out of range.");
-            int count = _bufferHelper.ReadU16(ifdOff);
+            int count = this._bufferHelper.ReadU16(ifdOff);
             for (int i = 0; i < count; i++)
             {
                 int entryOff = ifdOff + 2 + i * 12;
-                if (_bufferHelper.ReadU16(entryOff) == tag)
+                if (this._bufferHelper.ReadU16(entryOff) == tag)
                     return entryOff;
             }
             return -1;
@@ -328,7 +328,7 @@ namespace ExifFileRenamer
         {
             var raw = item as byte[];
             if (raw != null)
-                return _bufferHelper.ReadU16(raw);
+                return this._bufferHelper.ReadU16(raw);
             return ((ExifTagChange)item).Tag;
         }
 

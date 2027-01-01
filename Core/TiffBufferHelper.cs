@@ -32,10 +32,10 @@ namespace ExifFileRenamer
         /// <returns>A byte array containing the requested range.</returns>
         public byte[] GetRaw(int offset, int length)
         {
-            CheckRange(offset, length);
+            this.CheckRange(offset, length);
             var result = new byte[length];
             for (int i = 0; i < length; i++)
-                result[i] = _buffer[offset + i];
+                result[i] = this._buffer[offset + i];
             return result;
         }
         
@@ -61,7 +61,7 @@ namespace ExifFileRenamer
         /// <returns>The 16-bit unsigned integer value.</returns>
         public int ReadU16(int offset)
         {
-            CheckRange(offset, 2);
+            this.CheckRange(offset, 2);
             return this._isLittleEndian
                 ? this._buffer[offset] | (this._buffer[offset + 1] << 8)
                 : (this._buffer[offset] << 8) | this._buffer[offset + 1];
@@ -92,7 +92,7 @@ namespace ExifFileRenamer
         /// <returns>The unsigned 32-bit integer encoded according to the configured byte order.</returns>
         public uint ReadU32(int offset)
         {
-            CheckRange(offset, 4);
+            this.CheckRange(offset, 4);
             return this._isLittleEndian
                 ? (uint)(this._buffer[offset] | (this._buffer[offset + 1] << 8) | (this._buffer[offset + 2] << 16) | (this._buffer[offset + 3] << 24))
                 : (uint)((this._buffer[offset] << 24) | (this._buffer[offset + 1] << 16) | (this._buffer[offset + 2] << 8) | this._buffer[offset + 3]);
@@ -105,7 +105,7 @@ namespace ExifFileRenamer
         /// <param name="value">The byte value to write.</param>
         public void WriteByte(int offset, byte value)
         {
-            CheckRange(offset, 1);
+            this.CheckRange(offset, 1);
             this._buffer[offset] = value;
         }
 
@@ -117,7 +117,7 @@ namespace ExifFileRenamer
         /// <param name="value">The 16-bit unsigned value to write.</param>
         public void WriteU16(int offset, ushort value)
         {
-            CheckRange(offset, 2);
+            this.CheckRange(offset, 2);
             if (this._isLittleEndian) { 
                 this._buffer[offset] = (byte)value; 
                 this._buffer[offset + 1] = (byte)(value >> 8); 
@@ -135,8 +135,8 @@ namespace ExifFileRenamer
         /// <param name="value">The unsigned 32-bit value to write.</param>
         public void WriteU32(int offset, uint value)
         {
-            CheckRange(offset, 4);
-            var bytes = U32Bytes(value);
+            this.CheckRange(offset, 4);
+            var bytes = this.U32Bytes(value);
             for (int i = 0; i < 4; i++)
                 this._buffer[offset + i] = bytes[i];
         }
@@ -174,7 +174,7 @@ namespace ExifFileRenamer
         /// <param name="value">The 32-bit unsigned integer to append.</param>
         public void AppendU32(uint value)
         {
-            this._buffer.AddRange(U32Bytes(value));
+            this._buffer.AddRange(this.U32Bytes(value));
         }
 
 

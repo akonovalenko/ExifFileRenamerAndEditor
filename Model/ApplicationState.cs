@@ -60,12 +60,12 @@ namespace ExifImageRenamer.Model
 
         }
 
-        public Settings Settings => _settings;
+        public Settings Settings => this._settings;
 
         public int FileTypesSelectedIndex
         {
-            get => _fileTypesSelectedIndex;
-            set => _fileTypesSelectedIndex = value;
+            get => this._fileTypesSelectedIndex;
+            set => this._fileTypesSelectedIndex = value;
         }
 
         #endregion

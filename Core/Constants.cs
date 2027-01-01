@@ -1,4 +1,4 @@
-﻿namespace ExifFileRenamer
+﻿namespace ExifImageRenamer.Core
 {
     /// <summary>
     /// Public constatnts

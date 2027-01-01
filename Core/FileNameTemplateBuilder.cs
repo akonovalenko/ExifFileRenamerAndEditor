@@ -44,97 +44,97 @@ namespace ExifFileRenamer
         public bool UseImageFilePrefixPart
         {
             get => this._useImageFilePrefixPart;
-            set => SetProperty(ref this._useImageFilePrefixPart, value);
+            set => this.SetProperty(ref this._useImageFilePrefixPart, value);
         }
 
         public bool UseDateTimePart
         {
             get => this._useDateTimePart;
-            set => SetProperty(ref this._useDateTimePart, value);
+            set => this.SetProperty(ref this._useDateTimePart, value);
         }
 
         public bool UseSuffixDelimiter
         {
             get => this._useSuffixDelimiter;
-            set => SetProperty(ref this._useSuffixDelimiter, value);
+            set => this.SetProperty(ref this._useSuffixDelimiter, value);
         }
 
         public bool UseCounterSuffix
         {
             get => this._useCounterSuffix;
-            set => SetProperty(ref this._useCounterSuffix, value);
+            set => this.SetProperty(ref this._useCounterSuffix, value);
         }
 
         public string ImageFileNamePrefix
         {
             get => this._imageFileNamePrefix;
-            set => SetProperty(ref this._imageFileNamePrefix, value);
+            set => this.SetProperty(ref this._imageFileNamePrefix, value);
         }
 
         public bool UseCameraName
         {
             get => this._useCameraName;
-            set => SetProperty(ref this._useCameraName, value);
+            set => this.SetProperty(ref this._useCameraName, value);
         }
 
         public bool UseSoftwareName
         {
             get => this._useSoftWareName;
-            set => SetProperty(ref this._useSoftWareName, value);
+            set => this.SetProperty(ref this._useSoftWareName, value);
         }
 
         public bool UseImageOrientation
         {
             get => this._useImageOrientation;
-            set => SetProperty(ref this._useImageOrientation, value);
+            set => this.SetProperty(ref this._useImageOrientation, value);
         }
 
         public bool UseImageSize
         {
             get => this._useImageSize;
-            set => SetProperty(ref this._useImageSize, value);
+            set => this.SetProperty(ref this._useImageSize, value);
         }
 
         public string DateTimePart
         {
             get => this._dateTimePart;
-            set => SetProperty(ref this._dateTimePart, value);
+            set => this.SetProperty(ref this._dateTimePart, value);
         }
 
         public string SuffixDelimiter
         {
             get => this._suffixDelimiter;
-            set => SetProperty(ref this._suffixDelimiter, value);
+            set => this.SetProperty(ref this._suffixDelimiter, value);
         }
 
         public string CounterSuffix
         {
             get => this._counterSuffix;
-            set => SetProperty(ref this._counterSuffix, value);
+            set => this.SetProperty(ref this._counterSuffix, value);
         }
 
         public string CameraName
         {
             get => this._cameraName;
-            set => SetProperty(ref this._cameraName, value);
+            set => this.SetProperty(ref this._cameraName, value);
         }
 
         public string SoftWareName
         {
             get => this._softWareName;
-            set => SetProperty(ref this._softWareName, value);
+            set => this.SetProperty(ref this._softWareName, value);
         }
 
         public string ImageOrientation
         {
             get => this._imageOrientation;
-            set => SetProperty(ref this._imageOrientation, value);
+            set => this.SetProperty(ref this._imageOrientation, value);
         }
 
         public string ImageSize
         {
             get => this._imageSize;
-            set => SetProperty(ref this._imageSize, value);
+            set => this.SetProperty(ref this._imageSize, value);
         }
 
         #endregion
@@ -239,7 +239,7 @@ namespace ExifFileRenamer
             if (!Equals(field, value))
             {
                 field = value;
-                OnPropertyChanged(propertyName);
+                this.OnPropertyChanged(propertyName);
             }
         }
 

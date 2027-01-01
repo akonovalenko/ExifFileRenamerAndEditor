@@ -42,22 +42,28 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Compile Include="Code\ExifTagChange.cs" />
-		<Compile Include="Code\ExifValuesMapper.cs" />
-		<Compile Include="Code\FileHelper.cs" />
+		<Compile Include="Core\ExifTagChange.cs" />
+		<Compile Include="Core\ExifValuesMapper.cs" />
+		<Compile Include="Core\FileHelper.cs" />
+		<Compile Include="Interfaces\IFileNameAnalysisService.cs" />
 		<Compile Include="Interfaces\IFileNameTemplate.cs" />
+		<Compile Include="Interfaces\IImagePreviewService.cs" />
+		<Compile Include="Interfaces\IProcessingFileQueryService.cs" />
 		<Compile Include="Services\FileScanService.cs" />
 		<Compile Include="Services\ImageOrientationService.cs" />
+		<Compile Include="Services\FileNameAnalysisService.cs" />
+		<Compile Include="Services\ImagePreviewService.cs" />
+		<Compile Include="Services\ProcessingFileQueryService.cs" />
 		<Compile Include="Model\RenameBatchResult.cs" />
 		<Compile Include="Services\RenameService.cs" />
-		<Compile Include="Code\TiffExifEditor.cs" />
-		<Compile Include="Code\TiffBufferHelper.cs" />
+		<Compile Include="Core\TiffExifEditor.cs" />
+		<Compile Include="Core\TiffBufferHelper.cs" />
 		<Compile Include="Model\AddExifDateSource.cs" />
 		<Compile Include="Model\AddExifRequest.cs" />
 		<Compile Include="Model\ApplicationState.cs" />
-		<Compile Include="Common\Constants.cs" />
-		<Compile Include="Code\FileNameTemplateBuilder.cs" />
-		<Compile Include="Code\FileNameFactory.cs" />
+		<Compile Include="Core\Constants.cs" />
+		<Compile Include="Core\FileNameTemplateBuilder.cs" />
+		<Compile Include="Core\FileNameFactory.cs" />
 		<Compile Include="Services\ImageInfoExtractorService.cs" />
 		<Compile Include="Interfaces\ISettingsProvider.cs" />
 		<Compile Include="Model\ImageInfo.cs" />
@@ -81,8 +87,8 @@
 		<Compile Include="Forms\AddExifForm.cs">
 			<SubType>Form</SubType>
 		</Compile>
-		<Compile Include="Code\RegistrySettingsProvider.cs" />
-		<Compile Include="Code\RenameBatchValidator.cs" />
+		<Compile Include="Core\RegistrySettingsProvider.cs" />
+		<Compile Include="Core\RenameBatchValidator.cs" />
 		<Compile Include="Forms\ImagePreviewForm.cs">
 			<SubType>Form</SubType>
 		</Compile>
@@ -121,7 +127,6 @@
 			<LastGenOutput>Resources.Designer.cs</LastGenOutput>
 		</EmbeddedResource>
 		<None Include="app.config" />
-		<None Include="ClassDiagram1.cd" />
 	</ItemGroup>
 
 	<ItemGroup>

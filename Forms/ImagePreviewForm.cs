@@ -26,6 +26,7 @@ namespace ExifImageRenamer.Forms
         private readonly Button _addExifButton;
         private readonly Button _deleteExifButton;
         private readonly IList<string> _imageFiles;
+        private readonly IImagePreviewService _imagePreviewService;
         private readonly Func<string, bool> _hasExif;
         private readonly Func<string, PreviewExifAction, bool> _performExifAction;
         private int _currentIndex;
@@ -33,6 +34,7 @@ namespace ExifImageRenamer.Forms
         public ImagePreviewForm(
             IList<string> imageFiles,
             int initialIndex,
+            IImagePreviewService imagePreviewService,
             Func<string, bool> hasExif,
             Func<string, PreviewExifAction, bool> performExifAction)
         {
@@ -41,6 +43,7 @@ namespace ExifImageRenamer.Forms
 
             _imageFiles = imageFiles;
             _currentIndex = Math.Max(0, Math.Min(initialIndex, imageFiles.Count - 1));
+            _imagePreviewService = imagePreviewService ?? throw new ArgumentNullException(nameof(imagePreviewService));
             _hasExif = hasExif ?? throw new ArgumentNullException(nameof(hasExif));
             _performExifAction = performExifAction ?? throw new ArgumentNullException(nameof(performExifAction));
 
@@ -127,16 +130,10 @@ namespace ExifImageRenamer.Forms
             if (!File.Exists(fileName))
                 throw new FileNotFoundException("The image file no longer exists.", fileName);
 
-            var bytes = File.ReadAllBytes(fileName);
-            using (var stream = new MemoryStream(bytes))
-            using (var image = Image.FromStream(stream))
-            {
-                var bitmap = new Bitmap(image);
-                ImageOrientationService.ApplyExifOrientation(bitmap);
-                var oldImage = _pictureBox.Image;
-                _pictureBox.Image = bitmap;
-                oldImage?.Dispose();
-            }
+            var bitmap = this._imagePreviewService.LoadOrientedImage(fileName);
+            var oldImage = this._pictureBox.Image;
+            this._pictureBox.Image = bitmap;
+            oldImage?.Dispose();
 
             Text = Path.GetFileName(fileName);
             _fileLabel.Text = string.Format("{0} / {1}   {2}", _currentIndex + 1, _imageFiles.Count, Path.GetFileName(fileName));

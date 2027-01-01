@@ -1,5 +1,6 @@
 ﻿using ExifFileRenamer.Model;
 using ExifImageRenamer;
+using ExifImageRenamer.Core;
 using ExifImageRenamer.Forms;
 using ExifImageRenamer.Model;
 using ExifImageRenamer.Services;
@@ -23,6 +24,9 @@ namespace ExifFileRenamer
         #region Private fields
         private ApplicationState appState;
         private FileNameTemplateBuilder _fileNameTemplate;
+        private readonly IFileNameAnalysisService _fileNameAnalysisService;
+        private readonly IImagePreviewService _imagePreviewService;
+        private readonly IProcessingFileQueryService _processingFileQueryService;
         private BackgroundWorker refreshBgWorker;
         private BackgroundWorker renameBgWorker;
         private BackgroundWorker analyzeBgWorker;
@@ -44,7 +48,19 @@ namespace ExifFileRenamer
         #region Initialization
 
         public Form1()
+            : this(new FileNameAnalysisService(), new ImagePreviewService(), new ProcessingFileQueryService())
         {
+        }
+
+        internal Form1(
+            IFileNameAnalysisService fileNameAnalysisService,
+            IImagePreviewService imagePreviewService,
+            IProcessingFileQueryService processingFileQueryService)
+        {
+            this._fileNameAnalysisService = fileNameAnalysisService ?? throw new ArgumentNullException(nameof(fileNameAnalysisService));
+            this._imagePreviewService = imagePreviewService ?? throw new ArgumentNullException(nameof(imagePreviewService));
+            this._processingFileQueryService = processingFileQueryService ?? throw new ArgumentNullException(nameof(processingFileQueryService));
+
             this.InitializeComponent();
             this.InitializeUserComponents();
         }
@@ -522,15 +538,7 @@ namespace ExifFileRenamer
             var oldImage = pictureBox1.Image;
             pictureBox1.Image = null;
             oldImage?.Dispose();
-
-            var bytes = File.ReadAllBytes(fileName);
-            using (var ms = new MemoryStream(bytes))
-            using (var img = Image.FromStream(ms))
-            {
-                var bmp = new Bitmap(img);
-                ImageOrientationService.ApplyExifOrientation(bmp);
-                pictureBox1.Image = bmp;
-            }
+            pictureBox1.Image = this._imagePreviewService.LoadOrientedImage(fileName);
         }
 
         private void DataGridViewFiles_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
@@ -572,10 +580,11 @@ namespace ExifFileRenamer
                 }
 
                 using (var dialog = new ImagePreviewForm(
-                    imageFiles,
-                    currentIndex,
-                    PreviewFileHasExif,
-                    PerformPreviewExifAction))
+                        imageFiles,
+                        currentIndex,
+                        this._imagePreviewService,
+                        PreviewFileHasExif,
+                        PerformPreviewExifAction))
                 {
                     dialog.ShowDialog(this);
                 }
@@ -889,40 +898,18 @@ namespace ExifFileRenamer
             bool skipUnprocessed = false;
             Invoke(new Action(() => skipUnprocessed = chSkipUnprocessed.Checked));
 
-            var selectedItems = new List<ProcessingFileInfo>();
-            for (int i = 0; i < appState.ImagesFiles.Count; i++)
-            {
-                var fi = (ProcessingFileInfo)appState.ImagesFiles[i];
-                if (!fi.Selected)
-                    continue;
-                if (!fi.IsExifImage && skipUnprocessed)
-                    continue;
-                selectedItems.Add(fi);
-            }
-
-            int totalCount = selectedItems.Count;
+            var totalCount = this._fileNameAnalysisService.Analyze(
+                appState.ImagesFiles,
+                skipUnprocessed,
+                this._fileNameTemplate,
+                count => Invoke(new Action(() => this.StatisticsStartProcess(count, "Analyzing selected images info."))),
+                progress => analyzeBgWorker.ReportProgress(progress),
+                () => analyzeBgWorker.CancellationPending);
             if (totalCount == 0)
             {
                 watch.Stop();
                 Invoke(new Action(() => stlaState.Text = "Nothing to analyze (no selected items)."));
                 return;
-            }
-
-            // Create a sorted copy for determining sequence numbers, but do not modify appState.ImagesFiles order
-            var orderedForNumbering = selectedItems.ToList();
-            orderedForNumbering.Sort();
-
-            Invoke(new Action(() => this.StatisticsStartProcess(totalCount, "Analyzing selected images info.")));
-
-            var fileNameFactory = new FileNameFactory();
-            for (int i = 0; i < orderedForNumbering.Count; i++)
-            {
-                // Apply naming based on sorted sequence but this does not change grid order
-                fileNameFactory.Create(this._fileNameTemplate, orderedForNumbering[i], i + 1);
-                analyzeBgWorker.ReportProgress(totalCount > 0 ? i * 100 / totalCount : 0);
-
-                if (analyzeBgWorker.CancellationPending)
-                    break;
             }
 
             watch.Stop();
@@ -1156,57 +1143,30 @@ namespace ExifFileRenamer
 
         private List<IProcessingFileInfo> GetFilesWithoutExif(bool selectedOnly)
         {
-            var result = new List<IProcessingFileInfo>();
-            if (selectedOnly)
-            {
-                foreach (DataGridViewRow row in dataGridViewFiles.SelectedRows)
-                {
-                    var fi = row.DataBoundItem as IProcessingFileInfo;
-                    if (fi != null && !fi.IsExifImage && fi.IsBitmapImage)
-                        result.Add(fi);
-                }
-                result.Reverse();
-            }
-            else if (appState.ImagesFiles != null)
-            {
-                foreach (var item in appState.ImagesFiles)
-                {
-                    if (!item.IsExifImage && item.IsBitmapImage)
-                        result.Add(item);
-                }
-            }
-            return result;
+            return this._processingFileQueryService.GetBitmapFilesWithoutExif(this.GetFileInfoItems(selectedOnly));
         }
 
         private List<IProcessingFileInfo> GetFilesWithExif(bool selectedOnly)
         {
-            var result = new List<IProcessingFileInfo>();
-            if (selectedOnly)
-            {
-                foreach (DataGridViewRow row in dataGridViewFiles.SelectedRows)
-                {
-                    var fi = row.DataBoundItem as IProcessingFileInfo;
-                    if (fi != null && fi.IsExifImage)
-                        result.Add(fi);
-                }
-                result.Reverse(); // SelectedRows enumerates in reverse order
-            }
-            else if (appState.ImagesFiles != null)
-            {
-                foreach (var item in appState.ImagesFiles)
-                {
-                    if (item.IsExifImage)
-                        result.Add(item);
-                }
-            }
-            return result;
+            return this._processingFileQueryService.GetFilesWithExif(this.GetFileInfoItems(selectedOnly));
         }
 
         private List<IProcessingFileInfo> GetFilesWithExifDate(bool selectedOnly)
         {
-            var result = this.GetFilesWithExif(selectedOnly);
-            result.RemoveAll(fi => fi.Exif == null || fi.Exif.OriginalDateTime == default(DateTime));
-            return result;
+            return this._processingFileQueryService.GetFilesWithExifDate(this.GetFileInfoItems(selectedOnly));
+        }
+
+        private IEnumerable<IProcessingFileInfo> GetFileInfoItems(bool selectedOnly)
+        {
+            if (!selectedOnly)
+                return appState?.ImagesFiles ?? new List<IProcessingFileInfo>();
+
+            return dataGridViewFiles.SelectedRows
+                .Cast<DataGridViewRow>()
+                .Select(row => row.DataBoundItem as IProcessingFileInfo)
+                .Where(file => file != null)
+                .Reverse()
+                .ToArray();
         }
 
         /// <summary>

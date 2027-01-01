@@ -1,4 +1,5 @@
 using ExifFileRenamer.Model;
+using ExifImageRenamer.Core;
 using System;
 using System.IO;
 
@@ -40,7 +41,7 @@ namespace ExifFileRenamer
 
         public string Status { get; internal set; }
 
-        public string NewFileFullName { get { return _newName; } set { _newName = value; } }
+        public string NewFileFullName { get { return this._newName; } set { this._newName = value; } }
 
         //public bool ShouldBeSkipped { get { return this.IsBitmapImage == false && this.IsExifImage == false;  } }
 
@@ -59,17 +60,17 @@ namespace ExifFileRenamer
         public string ProcessingErrors { get; internal set; }
 
         /* Binding field */
-        public string SourceFileName { get { return _sourceFileInfo.Name; } }
+        public string SourceFileName { get { return this._sourceFileInfo.Name; } }
 
         /* Binding field */
         public string TargetFileName
         {
             get
             {
-                if (string.IsNullOrEmpty(_newName))
+                if (string.IsNullOrEmpty(this._newName))
                     return string.Empty;
                 else
-                    return _newName.Substring(_newName.LastIndexOf(Constants.BACK_SLASH_CHAR) + 1, _newName.Length - _newName.LastIndexOf(Constants.BACK_SLASH_CHAR) - 1);
+                    return this._newName.Substring(this._newName.LastIndexOf(Constants.BACK_SLASH_CHAR) + 1, this._newName.Length - this._newName.LastIndexOf(Constants.BACK_SLASH_CHAR) - 1);
             }
         }
 

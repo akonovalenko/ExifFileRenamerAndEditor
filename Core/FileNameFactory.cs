@@ -1,4 +1,5 @@
 using ExifImageRenamer.Code;
+using ExifImageRenamer.Core;
 using System;
 
 namespace ExifFileRenamer
@@ -154,31 +155,31 @@ namespace ExifFileRenamer
                 switch (fnTemplate.DateTimePart)
                 {
                     case "yyyymmdd":
-                        dateTime = (year.ToString() + GetFilledByZeroNumber(month, 2) + GetFilledByZeroNumber(day, 2));
+                        dateTime = (year.ToString() + this.GetFilledByZeroNumber(month, 2) + this.GetFilledByZeroNumber(day, 2));
                         break;
                     case "yymmdd":
-                        dateTime = (year.ToString().Substring(2, 2) + GetFilledByZeroNumber(month, 2) + GetFilledByZeroNumber(day, 2));
+                        dateTime = (year.ToString().Substring(2, 2) + this.GetFilledByZeroNumber(month, 2) + this.GetFilledByZeroNumber(day, 2));
                         break;
                     case "yyyymm":
-                        dateTime = (year.ToString() + GetFilledByZeroNumber(month, 2));
+                        dateTime = (year.ToString() + this.GetFilledByZeroNumber(month, 2));
                         break;
                     case "yymm":
-                        dateTime = (year.ToString().Substring(2, 2) + GetFilledByZeroNumber(month, 2));
+                        dateTime = (year.ToString().Substring(2, 2) + this.GetFilledByZeroNumber(month, 2));
                         break;
                     case "yyyymmdd hhmmss":
-                        dateTime = (year.ToString() + GetFilledByZeroNumber(month, 2) + GetFilledByZeroNumber(day, 2) + " " + GetFilledByZeroNumber(hour, 2) + GetFilledByZeroNumber(minute, 2) + GetFilledByZeroNumber(second, 2));
+                        dateTime = (year.ToString() + this.GetFilledByZeroNumber(month, 2) + this.GetFilledByZeroNumber(day, 2) + " " + this.GetFilledByZeroNumber(hour, 2) + this.GetFilledByZeroNumber(minute, 2) + this.GetFilledByZeroNumber(second, 2));
                         break;
                     case "yyyymmdd hhmm":
-                        dateTime = (year.ToString() + GetFilledByZeroNumber(month, 2) + GetFilledByZeroNumber(day, 2) + " " + GetFilledByZeroNumber(hour, 2) + GetFilledByZeroNumber(minute, 2));
+                        dateTime = (year.ToString() + this.GetFilledByZeroNumber(month, 2) + this.GetFilledByZeroNumber(day, 2) + " " + this.GetFilledByZeroNumber(hour, 2) + this.GetFilledByZeroNumber(minute, 2));
                         break;
                     case "yymmdd hhmmss":
-                        dateTime = (year.ToString().Substring(2, 2) + GetFilledByZeroNumber(month, 2) + GetFilledByZeroNumber(day, 2) + " " + GetFilledByZeroNumber(hour, 2) + GetFilledByZeroNumber(minute, 2) + GetFilledByZeroNumber(second, 2));
+                        dateTime = (year.ToString().Substring(2, 2) + this.GetFilledByZeroNumber(month, 2) + this.GetFilledByZeroNumber(day, 2) + " " + this.GetFilledByZeroNumber(hour, 2) + this.GetFilledByZeroNumber(minute, 2) + this.GetFilledByZeroNumber(second, 2));
                         break;
                     case "yymmdd hhmm":
-                        dateTime = (year.ToString().Substring(2, 2) + GetFilledByZeroNumber(month, 2) + GetFilledByZeroNumber(day, 2) + " " + GetFilledByZeroNumber(hour, 2) + GetFilledByZeroNumber(minute, 2));
+                        dateTime = (year.ToString().Substring(2, 2) + this.GetFilledByZeroNumber(month, 2) + this.GetFilledByZeroNumber(day, 2) + " " + this.GetFilledByZeroNumber(hour, 2) + this.GetFilledByZeroNumber(minute, 2));
                         break;
                     default:
-                        dateTime = (year.ToString() + GetFilledByZeroNumber(month, 2) + GetFilledByZeroNumber(day, 2));
+                        dateTime = (year.ToString() + this.GetFilledByZeroNumber(month, 2) + this.GetFilledByZeroNumber(day, 2));
                         break;
                 }
             }

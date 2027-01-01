@@ -120,7 +120,7 @@ namespace ExifImageRenamer.Services
                 {
                     if (MatchesExtension(file.Extension, extensions))
                     {
-                        results[index] = CreateFileInfo(file);
+                        results[index] = this.CreateFileInfo(file);
                     }
                 }
                 catch (Exception ex)

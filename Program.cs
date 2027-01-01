@@ -13,7 +13,11 @@ namespace ExifFileRenamer
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new Form1());
+
+            var fileNameAnalysisService = new ExifImageRenamer.Services.FileNameAnalysisService();
+            var imagePreviewService = new ExifImageRenamer.Services.ImagePreviewService();
+            var processingFileQueryService = new ExifImageRenamer.Services.ProcessingFileQueryService();
+            Application.Run(new Form1(fileNameAnalysisService, imagePreviewService, processingFileQueryService));
         }
     }
 }

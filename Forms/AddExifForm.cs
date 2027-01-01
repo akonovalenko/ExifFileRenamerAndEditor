@@ -1,4 +1,5 @@
 using ExifFileRenamer.Model;
+using ExifImageRenamer.Core;
 using ExifImageRenamer.Model;
 using System.Drawing;
 using System.Windows.Forms;
@@ -82,7 +83,7 @@ namespace ExifImageRenamer.Forms
             rbDateFixed.AutoSize = true;
             rbDateFixed.CheckedChanged += (s, e) => dtFixed.Enabled = rbDateFixed.Checked;
             dtFixed.Format = DateTimePickerFormat.Custom;
-            dtFixed.CustomFormat = ExifFileRenamer.Constants.DATE_TIME_DISPLAY_FORMAT;
+            dtFixed.CustomFormat = Constants.DATE_TIME_DISPLAY_FORMAT;
             dtFixed.ShowUpDown = true;
             dtFixed.Enabled = false;
             dtFixed.Location = new Point(78, 62);

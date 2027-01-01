@@ -1,5 +1,5 @@
-using ExifFileRenamer;
 using ExifFileRenamer.Model;
+using ExifImageRenamer.Core;
 using System;
 using System.Drawing;
 

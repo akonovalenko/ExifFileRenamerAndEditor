@@ -22,21 +22,21 @@ namespace ExifImageRenamer.Model
         public ExifEditValues CreateValuesFor(FileInfo file)
         {
             DateTime? date = null;
-            switch (DateSource)
+            switch (this.DateSource)
             {
                 case AddExifDateSource.CreationTime: date = file.CreationTime; break;
                 case AddExifDateSource.LastWriteTime: date = file.LastWriteTime; break;
-                case AddExifDateSource.Fixed: date = FixedDate; break;
+                case AddExifDateSource.Fixed: date = this.FixedDate; break;
             }
             return new ExifEditValues
             {
                 OriginalDateTime = date,
-                Description = NullIfEmpty(Description),
-                MakeName = NullIfEmpty(MakeName),
-                ModelName = NullIfEmpty(ModelName),
-                Artist = NullIfEmpty(Artist),
-                Copyright = NullIfEmpty(Copyright),
-                WriteFullTemplate = WriteFullTemplate
+                Description = NullIfEmpty(this.Description),
+                MakeName = NullIfEmpty(this.MakeName),
+                ModelName = NullIfEmpty(this.ModelName),
+                Artist = NullIfEmpty(this.Artist),
+                Copyright = NullIfEmpty(this.Copyright),
+                WriteFullTemplate = this.WriteFullTemplate
             };
         }
 

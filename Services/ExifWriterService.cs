@@ -1,5 +1,6 @@
 using ExifFileRenamer;
 using ExifFileRenamer.Model;
+using ExifImageRenamer.Core;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
